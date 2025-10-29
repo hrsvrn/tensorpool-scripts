@@ -1,33 +1,61 @@
 #!/bin/bash
+set -e  # Exit on any error
 
 echo "--- Installing Python packages ---"
-# Upgrade pip and install libraries
 pip install --upgrade pip
 pip install torch torchvision jupyter notebook jupyterlab
 
 echo "--- Generating Jupyter config ---"
-# Generate the server config file
 jupyter server --generate-config
 
-# Define the config file path and password
 CONFIG_FILE=$(jupyter --config-dir)/jupyter_server_config.py
-PASSWORD="Harsh2110"
+
+# Check if config file exists
+if [ ! -f "$CONFIG_FILE" ]; then
+    echo "Error: Config file not created at $CONFIG_FILE"
+    exit 1
+fi
+
+# Prompt for password securely instead of hardcoding
+read -sp "Enter password for Jupyter: " PASSWORD
+echo
+read -sp "Confirm password: " PASSWORD_CONFIRM
+echo
+
+if [ "$PASSWORD" != "$PASSWORD_CONFIRM" ]; then
+    echo "Passwords don't match!"
+    exit 1
+fi
 
 echo "--- Configuring Jupyter Server ---"
-# Generate the hashed password
 HASHED_PASSWORD=$(python -c "from jupyter_server.auth import passwd; print(passwd('$PASSWORD'))")
 
-# Append settings to the config file
-# Set the hashed password
-echo "c.ServerApp.password = u'$HASHED_PASSWORD'" >> $CONFIG_FILE
-# Allow connections from any IP address
-echo "c.ServerApp.ip = '0.0.0.0'" >> $CONFIG_FILE
-# Allow remote access
-echo "c.ServerApp.allow_remote_access = True" >> $CONFIG_FILE
-# Do not open a browser on the server
-echo "c.ServerApp.open_browser = False" >> $CONFIG_FILE
+# Backup existing config
+cp "$CONFIG_FILE" "${CONFIG_FILE}.backup"
+
+# Use a more robust method to set config (avoiding duplicates)
+cat >> "$CONFIG_FILE" << EOF
+
+# Custom configuration added by setup script
+c.ServerApp.password = u'$HASHED_PASSWORD'
+c.ServerApp.ip = '0.0.0.0'
+c.ServerApp.allow_remote_access = True
+c.ServerApp.open_browser = False
+c.ServerApp.port = 8888
+EOF
 
 echo "--- Setup Complete! ---"
 echo "Jupyter server is configured."
-echo "Password is set to: $PASSWORD"
+echo "Config file: $CONFIG_FILE"
+echo "Backup saved to: ${CONFIG_FILE}.backup"
+echo ""
+echo "IMPORTANT: Ensure port 8888 is open in your firewall"
 echo "You can now start your server by running: jupyter lab"
+echo ""
+
+# Optionally start jupyter lab
+read -p "Start Jupyter Lab now? (y/n) " -n 1 -r
+echo
+if [[ $REPLY =~ ^[Yy]$ ]]; then
+    jupyter lab
+fi
