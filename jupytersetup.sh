@@ -28,7 +28,7 @@ if [ "$PASSWORD" != "$PASSWORD_CONFIRM" ]; then
 fi
 
 echo "--- Configuring Jupyter Server ---"
-HASHED_PASSWORD=$(python -c "from jupyter_server.auth import passwd; print(passwd('$PASSWORD'))")
+HASHED_PASSWORD=$(python3 -c "from jupyter_server.auth import passwd; print(passwd('$PASSWORD'))")
 
 # Backup existing config
 cp "$CONFIG_FILE" "${CONFIG_FILE}.backup"
@@ -57,5 +57,5 @@ echo ""
 read -p "Start Jupyter Lab now? (y/n) " -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
-    jupyter lab
+    jupyter lab --allow-root
 fi
